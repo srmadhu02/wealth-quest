@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Quest scroll card: torn-edge parchment look, used for quest & goal cards */
+.quest-scroll {
+  background: theme('colors.parchment');
+  color: theme('colors.night');
+  clip-path: polygon(
+    0% 2%, 3% 0%, 97% 0%, 100% 2%,
+    100% 98%, 97% 100%, 3% 100%, 0% 98%
+  );
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* Glowing XP bar fill */
+.xp-fill {
+  background: theme('colors.gold');
+  box-shadow: 0 0 8px theme('colors.gold'), 0 0 2px theme('colors.gold');
+  transition: width 0.6s ease;
+}
