@@ -11,7 +11,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-night font-body">
       <NavBar />
-      <main className="max-w-5xl mx-auto px-4 py-8">
+      <main className="w-[95%] max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Routes>
           <Route path="/" element={<Onboarding />} />
           <Route path="/dashboard" element={<Dashboard />} />

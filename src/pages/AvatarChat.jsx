@@ -6,6 +6,7 @@ import { watchUserGoals } from '../lib/goalService.js'
 import { watchUserTransactions, getMonthlySpending, getMonthlyIncome, getSpendingByCategory } from '../lib/transactionService.js'
 import { buildAvatarContext } from '../lib/avatarContext.js'
 import { askAvatar, isRateLimitError } from '../lib/gemini.js'
+import { searchFallbackKnowledge } from '../lib/knowledgeSearch.js'
 
 const RATE_LIMIT_FALLBACKS = [
   "My crystal ball is overwhelmed with requests right now — give me just a moment, adventurer.",
@@ -14,9 +15,9 @@ const RATE_LIMIT_FALLBACKS = [
 ]
 
 const GENERAL_FALLBACKS = [
-  "I couldn't reach my wisdom right now — try again in a moment.",
-  "The connection to the realm's knowledge flickered. Give it another try.",
-  "Something interrupted my thoughts — ask me again, adventurer.",
+  "The arcane channels between us have been disrupted — a strange interference I haven't encountered before. Try reaching me again, adventurer.",
+  "Something in the realm has unsettled my focus just now. Give me a moment to gather myself, then ask again.",
+  "My connection to the knowledge vaults faltered unexpectedly — not a matter of patience, but of circumstance. Your question deserves a proper answer, so please try once more.",
 ]
 
 function pickFallback(list) {
@@ -79,7 +80,10 @@ export default function AvatarChat() {
       setMessages((m) => [...m, { role: 'avatar', text: reply }])
     } catch (err) {
       console.error('Avatar chat error:', err)
-      const fallback = isRateLimitError(err) ? pickFallback(RATE_LIMIT_FALLBACKS) : pickFallback(GENERAL_FALLBACKS)
+      let fallback = searchFallbackKnowledge(userMsg.text)
+      if (!fallback) {
+        fallback = isRateLimitError(err) ? pickFallback(RATE_LIMIT_FALLBACKS) : pickFallback(GENERAL_FALLBACKS)
+      }
       setMessages((m) => [...m, { role: 'avatar', text: fallback }])
     } finally {
       setLoading(false)

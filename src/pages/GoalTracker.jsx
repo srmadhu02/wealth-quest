@@ -4,14 +4,18 @@ import { watchUserGoals, addGoal, addProgressToGoal } from '../lib/goalService.j
 import { awardXP } from '../lib/xpService.js'
 import { watchUserTransactions, getMonthlySpending, getMonthlyIncome } from '../lib/transactionService.js'
 import { detectInvestmentCategory, getSuggestedInvestment, calcTargetAmount, getCategoryBadge } from '../lib/investmentCategories.js'
+import { zones, getZoneForLevel } from '../data/zones.js'
+import Celebration from '../components/Celebration.jsx'
 
 export default function GoalTracker() {
   const [authUser, setAuthUser] = useState(null)
   const [goals, setGoals] = useState([])
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
-  const [levelUpMessage, setLevelUpMessage] = useState('')
+  const [celebration, setCelebration] = useState(null) // { type, message, subMessage }
   const [errorMessage, setErrorMessage] = useState('')
+  // Tracks which goal card should flash green at the moment progress is logged.
+  const [justFlashedGoalId, setJustFlashedGoalId] = useState(null)
 
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
@@ -267,14 +271,55 @@ export default function GoalTracker() {
     setLogAmountError('')
 
     try {
+      const goal = goals.find((g) => g.id === goalId)
+      const newAmount = (goal?.currentAmount ?? 0) + parsedLogAmt
+      const goalJustCompleted = goal && newAmount >= goal.targetAmount && goal.currentAmount < goal.targetAmount
+
       await addProgressToGoal(goalId, parsedLogAmt)
 
+      // Flash the source card green immediately so there's a visual cue at
+      // the action site, simultaneous with whatever toast appears.
+      setJustFlashedGoalId(goalId)
+      setTimeout(() => setJustFlashedGoalId(null), 1000)
+
       const xpEarned = Math.max(1, Math.floor(parsedLogAmt / 100))
+
+      if (goalJustCompleted) {
+        setCelebration({
+          type: 'goal-complete',
+          message: 'Quest Complete!',
+          subMessage: `"${goal.title}" achieved — you're unstoppable, adventurer!`,
+          xp: xpEarned,
+        })
+      }
+
       const result = await awardXP(authUser.uid, xpEarned)
 
-      if (result.leveledUp) {
-        setLevelUpMessage(`Level up! You reached Level ${result.level} 🎉 (+${xpEarned} XP)`)
-        setTimeout(() => setLevelUpMessage(''), 4000)
+      if (result.leveledUp && !goalJustCompleted) {
+        const oldZone = getZoneForLevel(result.oldLevel)
+        const newZone = getZoneForLevel(result.level)
+        if (newZone.name !== oldZone.name) {
+          setCelebration({
+            type: 'zone-unlock',
+            message: newZone.name,
+            subMessage: { icon: newZone.icon, description: newZone.description },
+            xp: xpEarned,
+          })
+        } else {
+          setCelebration({
+            type: 'level-up',
+            message: `Level ${result.level} reached!`,
+            subMessage: 'Keep adventuring — the next zone awaits!',
+            xp: xpEarned,
+          })
+        }
+      } else if (!result.leveledUp && !goalJustCompleted) {
+        // No level-up and no goal completion: show a lightweight +XP toast
+        setCelebration({
+          type: 'xp-only',
+          message: 'Progress logged!',
+          xp: xpEarned,
+        })
       }
 
       setLogAmount('')
@@ -326,10 +371,14 @@ export default function GoalTracker() {
 
   return (
     <div className="space-y-6">
-      {levelUpMessage && (
-        <div className="quest-scroll p-4 text-center font-display text-lg animate-pulse">
-          {levelUpMessage}
-        </div>
+      {celebration && (
+        <Celebration
+          type={celebration.type}
+          message={celebration.message}
+          subMessage={celebration.subMessage}
+          xp={celebration.xp}
+          onDismiss={() => setCelebration(null)}
+        />
       )}
 
       {errorMessage && (
@@ -366,12 +415,12 @@ export default function GoalTracker() {
         <form onSubmit={handleAddGoal} className="quest-scroll p-5 flex flex-col gap-3 max-w-md">
           {/* Title */}
           <div>
-            <label className="block text-xs font-bold uppercase text-night/60 mb-1">Goal Title</label>
+            <label className="block text-xs font-bold uppercase text-parchment/60 mb-1">Goal Title</label>
             <input
               value={title}
               onChange={(e) => handleTitleChange(e.target.value)}
               placeholder="Goal title, e.g. Buy a laptop"
-              className="w-full rounded-lg border border-night/20 px-3 py-2 bg-white/60 transition-colors focus:border-growth focus:outline-none"
+              className="w-full rounded-lg border border-night/20 px-3 py-2 bg-night/50 text-parchment placeholder-parchment/40 transition-colors focus:border-growth focus:outline-none"
               required
             />
             {titleError && <p className="text-xs text-alert mt-1 font-semibold">{titleError}</p>}
@@ -380,7 +429,7 @@ export default function GoalTracker() {
 
           {/* Investment category detected */}
           {detectedCategory ? (
-            <div className="bg-night/5 p-3 rounded-lg border border-night/10 space-y-3">
+            <div className="bg-night/20 p-3 rounded-lg border border-night/40 space-y-3">
               <p className="text-xs font-bold text-growth uppercase">
                 {detectedCategory.emoji} {detectedCategory.label} Goal Detected
               </p>
@@ -393,7 +442,7 @@ export default function GoalTracker() {
                     setInvestMode('monthly')
                     if (investOption !== 'custom' && investOption !== 'recommended') setInvestOption('monthly-1')
                   }}
-                  className={`text-xs px-3 py-1 rounded-full font-semibold transition-all ${investMode === 'monthly' ? 'bg-growth text-white' : 'bg-night/10 text-night/60'}`}
+                  className={`text-xs px-3 py-1 rounded-full font-semibold transition-all ${investMode === 'monthly' ? 'bg-growth text-white' : 'bg-night/30 text-parchment/60'}`}
                 >
                   Monthly / Recurring
                 </button>
@@ -403,18 +452,18 @@ export default function GoalTracker() {
                     setInvestMode('one-time')
                     if (investOption !== 'custom' && investOption !== 'recommended') setInvestOption('onetime-1')
                   }}
-                  className={`text-xs px-3 py-1 rounded-full font-semibold transition-all ${investMode === 'one-time' ? 'bg-growth text-white' : 'bg-night/10 text-night/60'}`}
+                  className={`text-xs px-3 py-1 rounded-full font-semibold transition-all ${investMode === 'one-time' ? 'bg-growth text-white' : 'bg-night/30 text-parchment/60'}`}
                 >
                   One-time / Lump Sum
                 </button>
               </div>
 
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold text-night/70">Select Plan:</label>
+                <label className="text-xs font-semibold text-parchment/70">Select Plan:</label>
 
                 {/* Data-driven recommendation */}
                 {suggestion && (
-                  <label className="flex items-center gap-2 text-sm bg-white/60 p-2 rounded border border-growth/20 cursor-pointer">
+                  <label className="flex items-center gap-2 text-sm bg-night/50 p-2 rounded border border-growth/50 cursor-pointer text-parchment">
                     <input
                       type="radio"
                       name="investOption"
@@ -432,7 +481,7 @@ export default function GoalTracker() {
 
                 {/* Category-specific presets */}
                 {(investMode === 'monthly' ? detectedCategory.monthlyPresets : detectedCategory.onetimePresets).map((p) => (
-                  <label key={p.id} className="flex items-center gap-2 text-sm bg-white/60 p-2 rounded border border-night/10 cursor-pointer">
+                  <label key={p.id} className="flex items-center gap-2 text-sm bg-night/50 p-2 rounded border border-night/20 cursor-pointer text-parchment/90">
                     <input
                       type="radio"
                       name="investOption"
@@ -444,8 +493,8 @@ export default function GoalTracker() {
                 ))}
 
                 {/* Custom */}
-                <label className="flex items-center gap-2 text-sm bg-white/60 p-2 rounded border border-night/10 cursor-pointer">
-                  <input
+                <label className="flex items-center gap-2 text-sm bg-night/50 p-2 rounded border border-night/20 cursor-pointer text-parchment/90">
+                    <input
                     type="radio"
                     name="investOption"
                     checked={investOption === 'custom'}
@@ -458,24 +507,24 @@ export default function GoalTracker() {
               {investOption === 'custom' && (
                 <div className="grid grid-cols-2 gap-2 mt-2">
                   <div>
-                    <label className="block text-xs font-semibold text-night/70 mb-1">
+                    <label className="block text-xs font-semibold text-parchment/70 mb-1">
                       {investMode === 'monthly' ? 'Monthly Amount (₹)' : 'Lump Sum Amount (₹)'}
                     </label>
                     <input
                       value={investAmount}
                       onChange={(e) => setInvestAmount(e.target.value)}
                       placeholder="e.g. 5000"
-                      className="w-full rounded-lg border border-night/20 px-3 py-1.5 bg-white/80 text-sm focus:border-growth focus:outline-none"
+                      className="w-full rounded-lg border border-night/20 px-3 py-1.5 bg-night/50 text-sm text-parchment placeholder-parchment/40 focus:border-growth focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-night/70 mb-1">Duration (months)</label>
+                    <label className="block text-xs font-semibold text-parchment/70 mb-1">Duration (months)</label>
                     <input
                       type="number"
                       value={investDuration}
                       onChange={(e) => setInvestDuration(e.target.value)}
                       placeholder="e.g. 12"
-                      className="w-full rounded-lg border border-night/20 px-3 py-1.5 bg-white/80 text-sm focus:border-growth focus:outline-none"
+                      className="w-full rounded-lg border border-night/20 px-3 py-1.5 bg-night/50 text-sm text-parchment placeholder-parchment/40 focus:border-growth focus:outline-none"
                     />
                   </div>
                 </div>
@@ -485,33 +534,33 @@ export default function GoalTracker() {
             /* Plain savings goal */
             <>
               <div>
-                <label className="block text-xs font-bold uppercase text-night/60 mb-1">Target Amount (₹)</label>
+                <label className="block text-xs font-bold uppercase text-parchment/60 mb-1">Target Amount (₹)</label>
                 <input
                   value={targetAmount}
                   onChange={(e) => handleTargetAmountChange(e.target.value)}
                   placeholder="Target amount (₹)"
-                  className="w-full rounded-lg border border-night/20 px-3 py-2 bg-white/60 transition-colors focus:border-growth focus:outline-none"
+                  className="w-full rounded-lg border border-night/20 px-3 py-2 bg-night/50 text-parchment placeholder-parchment/40 transition-colors focus:border-growth focus:outline-none"
                 />
                 {amountError && <p className="text-xs text-alert mt-1 font-semibold">{amountError}</p>}
               </div>
 
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <label className="block text-xs font-bold uppercase text-night/60 mb-1">Duration</label>
+                  <label className="block text-xs font-bold uppercase text-parchment/60 mb-1">Duration</label>
                   <input
                     value={durationValue}
                     onChange={(e) => handleDurationChange(e.target.value)}
                     placeholder="e.g. 3"
-                    className="w-full rounded-lg border border-night/20 px-3 py-2 bg-white/60 transition-colors focus:border-growth focus:outline-none"
+                    className="w-full rounded-lg border border-night/20 px-3 py-2 bg-night/50 text-parchment placeholder-parchment/40 transition-colors focus:border-growth focus:outline-none"
                   />
                   {durationError && <p className="text-xs text-alert mt-1 font-semibold">{durationError}</p>}
                 </div>
                 <div className="w-1/3">
-                  <label className="block text-xs font-bold uppercase text-night/60 mb-1">Unit</label>
+                  <label className="block text-xs font-bold uppercase text-parchment/60 mb-1">Unit</label>
                   <select
                     value={durationUnit}
                     onChange={(e) => setDurationUnit(e.target.value)}
-                    className="w-full rounded-lg border border-night/20 px-3 py-2 bg-white/60 transition-colors focus:border-growth focus:outline-none"
+                    className="w-full rounded-lg border border-night/20 px-3 py-2 bg-night/50 text-parchment transition-colors focus:border-growth focus:outline-none"
                   >
                     <option value="days">Days</option>
                     <option value="weeks">Weeks</option>
@@ -538,71 +587,146 @@ export default function GoalTracker() {
       )}
 
       {/* Goal cards */}
-      <div className="space-y-4">
+      <div className="space-y-6">
         {goals.map((g) => {
           const pct = g.targetAmount > 0 ? Math.min(100, Math.round((g.currentAmount / g.targetAmount) * 100)) : 0
+          const remaining = Math.max(0, g.targetAmount - g.currentAmount)
           const badge = getCategoryBadge(g.investmentType)
+          const isCompleted = g.currentAmount >= g.targetAmount
+          
           return (
-            <div key={g.id} className="quest-scroll p-5">
-              <div className="flex justify-between items-start mb-2">
-                <div className="flex items-center gap-2">
-                  <p className="font-display text-lg">{g.title}</p>
-                  {badge && (
-                    <span className="text-xs font-bold uppercase bg-night/10 text-night/70 px-2 py-0.5 rounded-full whitespace-nowrap">
-                      {badge.emoji} {badge.label}
-                    </span>
-                  )}
+            <div
+              key={g.id}
+              className={`quest-scroll p-6 sm:p-8 flex flex-col gap-6 relative overflow-hidden ${
+                isCompleted ? 'border-2 border-gold bg-gold/5 shadow-[0_0_20px_rgba(242,168,59,0.15)]' : ''
+              } ${
+                justFlashedGoalId === g.id ? 'animate-card-flash' : ''
+              }`}
+            >
+              {isCompleted && (
+                <div className="absolute top-0 right-0 p-4 opacity-50 hidden sm:block">
+                  <span className="text-6xl" title="Quest Completed">🏆</span>
                 </div>
-                <p className="text-sm text-night/60 whitespace-nowrap ml-2">
-                  ₹{g.currentAmount.toLocaleString('en-IN')} / ₹{g.targetAmount.toLocaleString('en-IN')}
-                  {g.durationValue && ` · ${getDurationLeft(g)}`}
-                </p>
-              </div>
-              <div className="h-3 rounded-full bg-night/10 overflow-hidden mb-3">
-                <div
-                  className="h-full rounded-full bg-growth transition-all duration-700 ease-out"
-                  style={{ width: `${pct}%` }}
-                />
+              )}
+
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div className="flex items-center gap-4 z-10">
+                  <div className={`w-16 h-16 shrink-0 rounded-full flex items-center justify-center text-4xl shadow-inner border border-night/10 ${isCompleted ? 'bg-gold/20' : 'bg-nightcard/10'}`}>
+                    {badge ? badge.emoji : '🎯'}
+                  </div>
+                  <div className="pr-12 sm:pr-0">
+                    <h3 className="font-display text-2xl text-gold leading-tight">{g.title}</h3>
+                    <div className="flex items-center gap-3 mt-1">
+                      {badge && (
+                        <span className="text-xs font-bold uppercase tracking-wider text-parchment/60">
+                          {badge.label}
+                        </span>
+                      )}
+                      {badge && g.durationValue && <span className="text-parchment/30">•</span>}
+                      {g.durationValue && (
+                        <span className="text-sm text-parchment/70">
+                          Target: {getDurationLeft(g)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                
+                {loggingGoalId !== g.id && (
+                  <button
+                    onClick={() => setLoggingGoalId(g.id)}
+                    className="text-sm bg-night/50 border border-night/20 hover:bg-night/30 text-parchment font-medium px-4 py-2 rounded-lg transition-colors"
+                  >
+                    Log progress
+                  </button>
+                )}
               </div>
 
-              {loggingGoalId === g.id ? (
-                <form onSubmit={(e) => handleLogProgress(e, g.id)} className="space-y-2">
-                  <div className="flex gap-2">
-                    <input
-                      value={logAmount}
-                      onChange={(e) => handleLogAmountChange(e.target.value)}
-                      placeholder="Amount saved (₹)"
-                      className="flex-1 rounded-lg border border-night/20 px-3 py-1 text-sm bg-white/60 transition-colors focus:border-growth focus:outline-none"
-                      autoFocus
-                    />
-                    <button
-                      type="submit"
-                      disabled={loggingProgress || !!logAmountError || !logAmount}
-                      className="text-sm bg-growth text-white px-3 py-1 rounded-lg transition-all duration-150 hover:brightness-110 active:scale-95 disabled:opacity-50 disabled:active:scale-100"
-                    >
-                      {loggingProgress ? 'Saving…' : 'Add'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLoggingGoalId(null)
-                        setLogAmountError('')
-                        setLogAmount('')
-                      }}
-                      className="text-sm text-night/50 px-2 transition-colors hover:text-night"
-                    >
-                      Cancel
-                    </button>
+              <div>
+                <div className="flex flex-wrap justify-between items-end mb-3 gap-4">
+                  <div>
+                    <p className="text-sm text-parchment/60 mb-0.5">Current savings</p>
+                    <p className="font-display text-3xl text-growth">
+                      ₹{g.currentAmount.toLocaleString('en-IN')}
+                    </p>
                   </div>
-                  {logAmountError && <p className="text-xs text-alert font-semibold">{logAmountError}</p>}
-                </form>
-              ) : (
-                <button
-                  onClick={() => setLoggingGoalId(g.id)}
-                  className="text-sm text-night/70 underline transition-colors hover:text-night"
+                  <div className="text-right">
+                    <p className="text-sm text-parchment/60 mb-0.5">Target amount</p>
+                    <p className="font-display text-xl text-parchment/80">
+                      ₹{g.targetAmount.toLocaleString('en-IN')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="h-4 sm:h-5 rounded-full bg-white/10 overflow-hidden relative shadow-inner">
+                  <div
+                    className="h-full rounded-full bg-growth transition-all duration-1000 ease-out relative overflow-hidden"
+                    style={{ width: `${pct}%` }}
+                  >
+                    <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+                  </div>
+                  {[25, 50, 75].map(tick => (
+                    <div 
+                      key={tick} 
+                      className={`absolute top-0 bottom-0 w-[2px] z-10 transition-colors ${
+                        pct >= tick ? 'bg-gold/90 shadow-[0_0_4px_rgba(242,168,59,0.5)]' : 'bg-parchment/40'
+                      }`} 
+                      style={{ left: `${tick}%` }} 
+                    />
+                  ))}
+                  <div 
+                    className={`absolute top-1/2 -translate-y-1/2 -ml-3 z-10 text-[10px] transition-all duration-500 ${
+                      pct >= 100 ? 'scale-125 drop-shadow-[0_0_4px_rgba(242,168,59,0.8)]' : 'opacity-60 grayscale'
+                    }`} 
+                    style={{ left: '98%' }}
+                  >
+                    🏁
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center mt-3">
+                  <span className="font-bold text-growth">{pct}% Completed</span>
+                  <span className="text-sm font-medium text-parchment/50">
+                    ₹{remaining.toLocaleString('en-IN')} remaining
+                  </span>
+                </div>
+              </div>
+
+              {loggingGoalId === g.id && (
+                <form
+                  onSubmit={(e) => handleLogProgress(e, g.id)}
+                  className="mt-2 pt-5 border-t border-night/40 flex flex-wrap items-center gap-3 animate-fade-in"
                 >
-                  Log progress
-                </button>
+                  <span className="text-sm font-medium text-parchment/80 whitespace-nowrap">Log amount:</span>
+                  <input
+                    value={logAmount}
+                    onChange={(e) => handleLogAmountChange(e.target.value)}
+                    placeholder="₹ 0"
+                    className="w-32 rounded-lg border border-night/20 px-3 py-2 bg-night/50 text-parchment placeholder-parchment/40 transition-colors focus:border-growth focus:outline-none"
+                    autoFocus
+                  />
+                  <button
+                    type="submit"
+                    disabled={loggingProgress || !!logAmountError || !logAmount}
+                    className="bg-growth text-white px-5 py-2 rounded-lg transition-all hover:brightness-110 active:scale-95 disabled:opacity-50"
+                  >
+                    {loggingProgress ? 'Saving…' : 'Add to goal'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoggingGoalId(null)
+                      setLogAmountError('')
+                      setLogAmount('')
+                    }}
+                    className="text-sm text-parchment/50 px-3 py-2 transition-colors hover:text-alert"
+                  >
+                    Cancel
+                  </button>
+                  {logAmountError && (
+                    <p className="text-xs text-alert font-semibold w-full mt-1">{logAmountError}</p>
+                  )}
+                </form>
               )}
             </div>
           )

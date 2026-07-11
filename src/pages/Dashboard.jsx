@@ -19,6 +19,18 @@ import {
 import { getAvatarMood } from '../lib/avatarMood.js'
 import XPBar from '../components/XPBar.jsx'
 
+function getCategoryIcon(category) {
+  const c = category.toLowerCase()
+  if (c.includes('food') || c.includes('restaurant') || c.includes('dining') || c.includes('groc')) return '🍲'
+  if (c.includes('transport') || c.includes('gas') || c.includes('fuel') || c.includes('taxi') || c.includes('auto') || c.includes('travel')) return '🚌'
+  if (c.includes('shop') || c.includes('cloth') || c.includes('amazon') || c.includes('flipkart')) return '🛍️'
+  if (c.includes('rent') || c.includes('house') || c.includes('home') || c.includes('utilit')) return '🏠'
+  if (c.includes('health') || c.includes('medic') || c.includes('doctor') || c.includes('pharm')) return '🏥'
+  if (c.includes('entertain') || c.includes('movie') || c.includes('game') || c.includes('ott')) return '🍿'
+  if (c.includes('salary') || c.includes('income')) return '💰'
+  return '💸'
+}
+
 export default function Dashboard() {
   const [authUser, setAuthUser] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -173,25 +185,44 @@ export default function Dashboard() {
 
       <div className="flex flex-col sm:flex-row sm:items-start gap-4">
         <div className="flex items-center gap-4 sm:contents">
-          <div className="relative text-5xl shrink-0">
-            {profile.avatar}
-            <span className="absolute -bottom-1 -right-1 text-xl">{mood.emoji}</span>
+          <div className="relative shrink-0">
+            <div className="w-20 h-20 rounded-full border-2 border-gold bg-nightcard shadow-[0_0_15px_rgba(242,168,59,0.3)] flex items-center justify-center text-5xl">
+              {profile.avatar}
+            </div>
+            <span className="absolute -bottom-1 -right-1 text-2xl drop-shadow-md">{mood.emoji}</span>
           </div>
-          <div className="sm:hidden">
-            <p className="font-display text-xl text-gold">{profile.coins} coins</p>
+          <div className="sm:hidden flex items-center gap-1.5">
+            <span className="text-xl animate-coin-shine">🪙</span>
+            <p className="font-display text-xl text-gold">{profile.coins}</p>
           </div>
         </div>
 
         <div className="flex-1 min-w-0">
           <h1 className="font-display text-2xl text-gold">Welcome back, {profile.name}</h1>
-          <p className="text-parchment/70 text-sm mb-2">🔥 {profile.streak}-day streak</p>
-          <p className="text-sm bg-nightcard rounded-xl px-3 py-2 inline-block text-parchment/90">
-            {moodMessage || mood.fallbackMessage}
+          <p className="text-parchment/70 text-sm mb-3 flex items-center gap-1.5">
+            <span 
+              className="text-lg transition-all duration-300"
+              style={{
+                filter: `drop-shadow(0 0 ${Math.min(10, profile.streak / 2)}px rgba(242,168,59,0.8))`,
+                transform: `scale(${Math.min(1.3, 1 + profile.streak / 50)})`
+              }}
+            >
+              🔥
+            </span>
+            <span>{profile.streak}-day streak</span>
           </p>
+          <div className="relative inline-block">
+            <p className="text-sm bg-nightcard rounded-xl px-4 py-3 text-parchment/90 border border-night/20 shadow-md">
+              {moodMessage || mood.fallbackMessage}
+            </p>
+            <div className="absolute -left-2 top-5 w-4 h-4 bg-nightcard border-l border-t border-night/20 rotate-[-45deg] rounded-tl-sm z-[-1] hidden sm:block" />
+            <div className="absolute left-6 -top-2 w-4 h-4 bg-nightcard border-t border-r border-night/20 rotate-[-45deg] rounded-tr-sm z-[-1] sm:hidden" />
+          </div>
         </div>
 
-        <div className="hidden sm:block text-right shrink-0">
-          <p className="font-display text-xl text-gold">{profile.coins} coins</p>
+        <div className="hidden sm:flex items-center gap-2 text-right shrink-0">
+          <p className="font-display text-2xl text-gold">{profile.coins}</p>
+          <span className="text-2xl animate-coin-shine">🪙</span>
         </div>
       </div>
 
@@ -199,8 +230,8 @@ export default function Dashboard() {
 
       {(insight || insightLoading) && (
         <div className="quest-scroll p-4">
-          <p className="text-xs uppercase tracking-wide text-night/50 mb-1">Weekly insight</p>
-          <p className="text-sm text-night">
+          <p className="text-xs uppercase tracking-wide text-parchment/50 mb-1">Weekly insight</p>
+          <p className="text-sm text-parchment/90">
             {insightLoading && !insight ? 'Your guide is reviewing your progress…' : insight}
           </p>
         </div>
@@ -208,16 +239,16 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="quest-scroll p-5">
-          <p className="text-sm text-night/60">Active goals</p>
-          <p className="font-display text-2xl">{goals.length}</p>
+          <p className="text-sm text-parchment/60">Active goals</p>
+          <p className="font-display text-2xl text-gold">{goals.length}</p>
         </div>
         <div className="quest-scroll p-5">
-          <p className="text-sm text-night/60">Active quests</p>
-          <p className="font-display text-2xl">{quests.filter((q) => q.status === 'active').length}</p>
+          <p className="text-sm text-parchment/60">Active quests</p>
+          <p className="font-display text-2xl text-gold">{quests.filter((q) => q.status === 'active').length}</p>
         </div>
         <div className="quest-scroll p-5">
-          <p className="text-sm text-night/60">Current zone</p>
-          <p className="font-display text-2xl">Budgeting Village</p>
+          <p className="text-sm text-parchment/60">Current zone</p>
+          <p className="font-display text-2xl text-gold">Budgeting Village</p>
         </div>
       </div>
 
@@ -243,17 +274,20 @@ export default function Dashboard() {
         ) : (
           <>
             <div className="quest-scroll p-5 mb-4">
-              <p className="text-sm text-night/60">Spent this month</p>
-              <p className="font-display text-2xl">₹{monthlySpend.toLocaleString('en-IN')}</p>
+              <p className="text-sm text-parchment/60">Spent this month</p>
+              <p className="font-display text-2xl text-gold">₹{monthlySpend.toLocaleString('en-IN')}</p>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               {transactions.slice(0, 8).map((t) => (
                 <div
                   key={t.id}
-                  className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 sm:grid sm:grid-cols-3 text-sm border-b border-white/10 pb-2"
+                  className="quest-scroll p-3 flex flex-wrap justify-between items-center gap-x-3 gap-y-1 sm:grid sm:grid-cols-3 text-sm transition-transform hover:-translate-y-0.5"
                 >
-                  <span className="text-parchment/80">{t.category}</span>
+                  <div className="flex items-center gap-2 text-parchment/90 font-medium">
+                    <span className="text-lg">{getCategoryIcon(t.category)}</span>
+                    <span>{t.category}</span>
+                  </div>
                   <span className="text-parchment/50 sm:text-center order-3 sm:order-none w-full sm:w-auto text-xs sm:text-sm">
                     {t.date}
                   </span>

@@ -1,0 +1,50 @@
+[
+  {
+    "keywords": ["sip", "systematic", "investment", "plan", "monthly", "investing"],
+    "answer": "Ah, a SIP — a Systematic Investment Plan — is one of my favourite tools for the patient adventurer. Each month, you commit a fixed sum to a mutual fund, no matter whether the market is up or down. Over time, this rhythm builds wealth through two quiet forces: compounding, where your returns earn their own returns, and rupee cost averaging, where buying regularly smooths out the bumps of market volatility. Small, consistent steps often beat one large, hesitant leap."
+  },
+  {
+    "keywords": ["mutual", "fund", "funds", "mf"],
+    "answer": "Think of a mutual fund as a grand fellowship of investors — each contributes gold, and a skilled fund manager pools it to invest across many assets. The spread reduces the risk any single person would face going alone, and the expertise means you don't need to pick individual stocks yourself. They come in many forms: some chase growth, some seek stability. The right one depends on your goal and how long you can wait."
+  },
+  {
+    "keywords": ["stock", "stocks", "shares", "equity", "equities"],
+    "answer": "When you buy a stock, you're buying a small claim of ownership in a company — a seat at that company's table, so to speak. If the company prospers, your stake grows. If it struggles, so does your investment. Stocks carry more risk than bonds or deposits, but over long horizons they have historically rewarded patient investors with strong growth. The key is diversification — no wise adventurer bets everything on a single quest."
+  },
+  {
+    "keywords": ["bond", "bonds", "debenture", "debentures", "government"],
+    "answer": "A bond is essentially a loan you make — to a company or a government. They promise to pay you back with regular interest. Bonds rarely deliver the excitement of equities, but that's the point: they're the steady torchbearer in your portfolio when other assets flicker. Government bonds in particular are considered very safe. For an adventurer building stability into their wealth, bonds are a worthy companion to riskier assets."
+  },
+  {
+    "keywords": ["etf", "etfs", "exchange", "traded", "index", "fund"],
+    "answer": "An ETF — an Exchange-Traded Fund — is like a basket that holds many investments at once: an entire index, a sector, or even commodities. You buy and sell it on the stock exchange like a single share, but underneath it holds dozens or hundreds of assets. ETFs tend to have lower costs than actively managed funds, and because they track an index, they remove the guesswork of picking winners. A simple, low-cost ETF tracking a broad market index is often where the wisest long-term wealth-builders begin."
+  },
+  {
+    "keywords": ["real", "estate", "property", "land", "house", "reit"],
+    "answer": "Real estate is one of the oldest forms of wealth-building — land and property have been sought after since long before gold was coined. Investing directly means buying property to live in or rent out. But there's a modern path too: REITs, or Real Estate Investment Trusts, let you invest in property through the stock exchange without needing a large sum upfront. The trade-off is that real estate is illiquid — you can't sell a house as quickly as a mutual fund unit — so it suits those with longer horizons and patience."
+  },
+  {
+    "keywords": ["commodity", "commodities", "gold", "silver", "metal", "oil"],
+    "answer": "Commodities — gold, silver, oil, and the like — are tangible things the world depends on. Gold, in particular, has been treasured for centuries as a store of value. When inflation rises or uncertainty looms, gold tends to hold its worth when other assets falter. That's why experienced investors keep a sliver of their portfolio in gold as a hedge. But remember: commodities don't generate income like a rental property or a dividend stock — they're shields, not swords."
+  },
+  {
+    "keywords": ["cash", "equivalent", "equivalents", "fd", "fixed", "deposit", "rd", "savings", "liquid"],
+    "answer": "Fixed deposits, savings accounts, recurring deposits — these are the safe houses of your financial realm. They won't make you rich quickly, but they keep your gold secure and accessible. I always tell new adventurers: before you chase growth, build a moat. An emergency fund of three to six months of expenses, sitting in a liquid account, is your first line of defence when life surprises you. Only once that moat is filled should you march into higher-risk territory."
+  },
+  {
+    "keywords": ["goal", "goals", "target", "save", "saving", "tracker"],
+    "answer": "Every great quest needs a destination. A financial goal gives your saving purpose and shape — without one, money has a habit of quietly vanishing. Name the goal, give it a number, and set a timeline. That combination turns vague intention into a plan. Whether it's an emergency fund, a new device, or a down payment on a home — I'll help you track it and celebrate each milestone along the way."
+  },
+  {
+    "keywords": ["quest", "quests", "challenge", "challenges"],
+    "answer": "Quests are where habit meets action. Each one is a small, concrete challenge — skip food delivery for a few days, track your spending for a week, learn one new concept. Individually they seem modest, but string enough of them together and you'll look back in a few months hardly recognising your old financial habits. Complete a quest, earn your XP, and take the next step. That's how adventurers level up."
+  },
+  {
+    "keywords": ["xp", "experience", "level", "leveling", "rank"],
+    "answer": "Experience Points — XP — are how I measure your growth as a financial adventurer. Every quest completed, every goal logged, every streak maintained earns you XP. As it accumulates, your level rises, and with it, your profile reflects the real progress you've made. Think of it less as a game mechanic and more as a mirror: your XP shows the effort you've actually put in."
+  },
+  {
+    "keywords": ["streak", "streaks", "consecutive", "login", "daily"],
+    "answer": "A streak is a record of consistency — and in my experience, consistency is the single most underrated force in building wealth. Compound interest rewards patience; good habits reward repetition. Logging in daily, reviewing your spending, keeping your quests active — none of these are dramatic acts, but done day after day, they compound just as surely as your investments. Don't break the chain."
+  }
+]

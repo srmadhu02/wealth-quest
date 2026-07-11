@@ -7,6 +7,9 @@ import { watchUserTransactions, getMonthlySpending, getMonthlyIncome, getSpendin
 import { watchUserQuests, seedAIQuests, completeQuest, deleteCompletedQuests } from '../lib/questService.js'
 import { buildAvatarContext } from '../lib/avatarContext.js'
 import { awardXP } from '../lib/xpService.js'
+import { getZoneForLevel } from '../data/zones.js'
+import { detectInvestmentCategory } from '../lib/investmentCategories.js'
+import Celebration from '../components/Celebration.jsx'
 
 export default function QuestBoard() {
   const [authUser, setAuthUser] = useState(null)
@@ -16,9 +19,11 @@ export default function QuestBoard() {
   const [quests, setQuests] = useState([])
   const [loading, setLoading] = useState(true)
   const [seeding, setSeeding] = useState(false)
-  const [levelUpMessage, setLevelUpMessage] = useState('')
+  const [celebration, setCelebration] = useState(null) // { type, message, subMessage }
   const [errorMessage, setErrorMessage] = useState('')
   const [completingId, setCompletingId] = useState(null)
+  // Tracks which card should show the green flash ring at the moment of completion.
+  const [justCompletedId, setJustCompletedId] = useState(null)
 
   useEffect(() => {
     const unsubscribe = watchAuthState((user) => {
@@ -84,7 +89,9 @@ export default function QuestBoard() {
   }
 
   async function handleComplete(quest) {
-    if (completingId) return
+    // Guard per-quest, not globally — prevents one completing quest from
+    // blocking clicks on all other quest cards.
+    if (completingId === quest.id) return
     setCompletingId(quest.id)
     setErrorMessage('')
 
@@ -92,9 +99,35 @@ export default function QuestBoard() {
       await completeQuest(quest.id)
       const result = await awardXP(authUser.uid, quest.xpReward)
 
+      // Flash the source card green immediately, clear after the animation ends.
+      setJustCompletedId(quest.id)
+      setTimeout(() => setJustCompletedId(null), 1000)
+
       if (result.leveledUp) {
-        setLevelUpMessage(`Level up! You reached Level ${result.level} 🎉`)
-        setTimeout(() => setLevelUpMessage(''), 4000)
+        const oldZone = getZoneForLevel(result.oldLevel)
+        const newZone = getZoneForLevel(result.level)
+        if (newZone.name !== oldZone.name) {
+          setCelebration({
+            type: 'zone-unlock',
+            message: newZone.name,
+            subMessage: { icon: newZone.icon, description: newZone.description },
+            xp: quest.xpReward,
+          })
+        } else {
+          setCelebration({
+            type: 'level-up',
+            message: `Level ${result.level} reached!`,
+            subMessage: 'Keep adventuring — the next zone awaits!',
+            xp: quest.xpReward,
+          })
+        }
+      } else {
+        // No level-up: show a lightweight +XP toast so the user always sees feedback
+        setCelebration({
+          type: 'xp-only',
+          message: 'Quest complete!',
+          xp: quest.xpReward,
+        })
       }
     } catch (err) {
       console.error('Complete quest error:', err)
@@ -112,10 +145,14 @@ export default function QuestBoard() {
 
   return (
     <div className="space-y-6">
-      {levelUpMessage && (
-        <div className="quest-scroll p-4 text-center font-display text-lg animate-pulse">
-          {levelUpMessage}
-        </div>
+      {celebration && (
+        <Celebration
+          type={celebration.type}
+          message={celebration.message}
+          subMessage={celebration.subMessage}
+          xp={celebration.xp}
+          onDismiss={() => setCelebration(null)}
+        />
       )}
 
       {errorMessage && (
@@ -151,19 +188,36 @@ export default function QuestBoard() {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {quests.map((q) => (
-          <div key={q.id} className="quest-scroll p-5 flex flex-col gap-2 transition-transform hover:-translate-y-0.5">
-            <p className="font-display text-lg">{q.title}</p>
-            <p className="text-sm text-night/70">{q.description}</p>
-            <p className="text-sm text-night/60">+{q.xpReward} XP</p>
+      <div className="grid gap-6 sm:grid-cols-2">
+        {quests.map((q) => {
+          const category = detectInvestmentCategory(q.title + ' ' + q.description)
+          const tierClass = q.xpReward >= 100 ? 'border-2 border-gold shadow-[0_0_10px_rgba(242,168,59,0.25)]' 
+                          : q.xpReward >= 50 ? 'border-2 border-parchment/60' 
+                          : 'border-2 border-parchment/20'
+
+          return (
+          <div
+            key={q.id}
+            // animate-card-flash applies a brief green glow ring at the moment
+            // the quest is completed — visual cue at the source of the action.
+            className={`quest-scroll p-5 flex flex-col gap-2 transition-transform hover:-translate-y-0.5 ${tierClass} ${
+              justCompletedId === q.id ? 'animate-card-flash' : ''
+            }`}
+          >
+            <div className="flex justify-between items-start gap-2">
+              <p className="font-display text-lg text-gold font-bold leading-tight">{q.title}</p>
+              {category && <span className="text-2xl bg-night/20 rounded-full w-10 h-10 flex items-center justify-center border border-night/40 shadow-sm shrink-0" title={category.label}>{category.emoji}</span>}
+            </div>
+            <p className="text-sm text-parchment/80 leading-relaxed">{q.description}</p>
+            <p className="text-sm font-bold text-growth">+{q.xpReward} XP</p>
 
             <div className="flex items-center justify-between mt-1">
               <span
-                className={`text-xs font-bold uppercase w-fit px-2 py-1 rounded ${q.status === 'completed' ? 'bg-growth/20 text-growth' : 'bg-alert/20 text-alert'
-                  }`}
+                className={`text-xs font-bold uppercase w-fit px-2 py-1 rounded flex items-center gap-1 shadow-inner ${
+                  q.status === 'completed' ? 'bg-growth/20 text-growth border border-growth/30' : 'bg-alert/10 text-alert border border-alert/20'
+                }`}
               >
-                {q.status}
+                {q.status === 'completed' ? '✅' : '⏳'} {q.status}
               </span>
 
               {q.status === 'active' && (
@@ -177,7 +231,7 @@ export default function QuestBoard() {
               )}
             </div>
           </div>
-        ))}
+        )})}
       </div>
     </div>
   )

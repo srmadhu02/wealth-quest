@@ -5,11 +5,11 @@
 import { writeFileSync } from 'fs'
 
 const categories = [
-  { name: 'Salary', type: 'credit', min: 35000, max: 60000, frequency: 'monthly' },
-  { name: 'Food delivery', type: 'debit', min: 150, max: 600 },
-  { name: 'Groceries', type: 'debit', min: 300, max: 2000 },
+  { name: 'Salary', type: 'credit', min: 35000, max: 500000, frequency: 'monthly' },
+  { name: 'Food delivery', type: 'debit', min: 150, max: 2300 },
+  { name: 'Groceries', type: 'debit', min: 300, max: 3000 },
   { name: 'Subscriptions', type: 'debit', min: 99, max: 999 },
-  { name: 'Transport', type: 'debit', min: 50, max: 400 },
+  { name: 'Transport', type: 'debit', min: 50, max: 5400 },
   { name: 'Shopping', type: 'debit', min: 500, max: 5000 },
   { name: 'Rent', type: 'debit', min: 8000, max: 15000, frequency: 'monthly' },
   { name: 'Entertainment', type: 'debit', min: 200, max: 1500 },
@@ -21,10 +21,12 @@ function randomBetween(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min
 }
 
+const toLocalString = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 function randomDateWithinLastDays(days) {
   const now = new Date()
   const past = new Date(now - randomBetween(0, days) * 24 * 60 * 60 * 1000)
-  return past.toISOString().split('T')[0]
+  return toLocalString(past)
 }
 
 function generateTransactions(count = 90) {
@@ -42,7 +44,7 @@ function generateTransactions(count = 90) {
         category: cat.name,
         type: cat.type,
         amount: randomBetween(cat.min, cat.max),
-        date: date.toISOString().split('T')[0],
+        date: toLocalString(date),
       })
     })
   }

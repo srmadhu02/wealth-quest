@@ -20,6 +20,7 @@ export async function awardXP(uid, amount) {
         if (!snap.exists()) throw new Error('User profile not found')
 
         let { xp, level, xpToNextLevel, coins = 0 } = snap.data()
+        const oldLevel = level
         xp += amount
         coins += Math.floor(amount / 2)
 
@@ -33,6 +34,6 @@ export async function awardXP(uid, amount) {
 
         tx.update(userRef, { xp, level, xpToNextLevel, coins, moodGeneratedAt: null, insightGeneratedAt: null })
 
-        return { xp, level, xpToNextLevel, coins, leveledUp }
+        return { xp, level, oldLevel, xpToNextLevel, coins, leveledUp }
     })
 }

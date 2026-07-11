@@ -7,8 +7,10 @@ import { doc, getDoc, updateDoc } from 'firebase/firestore'
 import { db } from './firebase.js'
 import { generateMoodMessage } from './gemini.js'
 
+const toLocalString = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 function todayString() {
-    return new Date().toISOString().split('T')[0]
+    return toLocalString(new Date())
 }
 
 export async function getOrGenerateMoodMessage(uid, context, moodLabel) {

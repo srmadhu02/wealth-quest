@@ -2,15 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Quest scroll card: torn-edge parchment look, used for quest & goal cards */
+/* Quest scroll card: dark RPG card look, used for quest & goal cards */
 .quest-scroll {
-  background: theme('colors.parchment');
-  color: theme('colors.night');
-  clip-path: polygon(
-    0% 2%, 3% 0%, 97% 0%, 100% 2%,
-    100% 98%, 97% 100%, 3% 100%, 0% 98%
-  );
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  background: theme('colors.nightcard');
+  color: theme('colors.parchment');
+  border: 1px solid rgba(242, 168, 59, 0.3);
+  border-radius: 1rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
 /* Glowing XP bar fill */

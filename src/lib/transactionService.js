@@ -30,10 +30,12 @@ function randomBetween(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min
 }
 
+const toLocalString = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 function randomDateWithinLastDays(days) {
     const now = new Date()
     const past = new Date(now - randomBetween(0, days) * 24 * 60 * 60 * 1000)
-    return past.toISOString().split('T')[0]
+    return toLocalString(past)
 }
 
 function generateMockTransactions(count = 60) {
@@ -48,7 +50,7 @@ function generateMockTransactions(count = 60) {
                 category: cat.name,
                 type: cat.type,
                 amount: randomBetween(cat.min, cat.max),
-                date: date.toISOString().split('T')[0],
+                date: toLocalString(date),
             })
         })
     }

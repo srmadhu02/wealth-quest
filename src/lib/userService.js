@@ -8,11 +8,35 @@
 // IMPORTANT ONE-TIME SETUP: In the Firebase console, go to
 // Authentication > Sign-in method > Add new provider > Anonymous > Enable.
 
-import { signInAnonymously, signOut, onAuthStateChanged } from 'firebase/auth'
+import { signInAnonymously, signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential } from 'firebase/auth'
 import { doc, setDoc, addDoc, collection, getDoc, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './firebase.js'
 
 const STARTING_STATS = { level: 1, xp: 0, xpToNextLevel: 100, coins: 0, streak: 0 }
+const googleProvider = new GoogleAuthProvider()
+
+export async function signInOrLinkWithGoogle() {
+  try {
+    if (auth.currentUser && auth.currentUser.isAnonymous) {
+      const result = await linkWithPopup(auth.currentUser, googleProvider)
+      return result.user
+    } else {
+      const result = await signInWithPopup(auth, googleProvider)
+      return result.user
+    }
+  } catch (error) {
+    if (error.code === 'auth/credential-already-in-use') {
+      const credential = GoogleAuthProvider.credentialFromError(error)
+      throw { code: 'auth/credential-already-in-use', credential }
+    }
+    throw error
+  }
+}
+
+export async function signInWithExistingGoogleCredential(credential) {
+  const result = await signInWithCredential(auth, credential)
+  return result.user
+}
 
 // Fires whenever the auth state changes (login, logout, page refresh).
 export function watchAuthState(callback) {
@@ -29,6 +53,12 @@ export async function ensureAnonymousUser() {
 
 // Creates the users/{uid} document with starting RPG stats.
 export async function createUserProfile(uid, { name, avatar }) {
+  const existingProfile = await getUserProfile(uid)
+  if (existingProfile) {
+    await setDoc(doc(db, 'users', uid), { name, avatar }, { merge: true })
+    return
+  }
+
   await setDoc(doc(db, 'users', uid), {
     name,
     avatar,

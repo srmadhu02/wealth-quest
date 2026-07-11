@@ -1,19 +1,40 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ensureAnonymousUser, createUserProfile, createGoal } from '../lib/userService.js'
+import { ensureAnonymousUser, createUserProfile, createGoal, watchAuthState, getUserProfile, signInOrLinkWithGoogle, signInWithExistingGoogleCredential } from '../lib/userService.js'
 import { detectInvestmentCategory, calcTargetAmount } from '../lib/investmentCategories.js'
 
-const avatars = ['🧙', '🛡️', '🏹']
+const avatars = [
+  { emoji: '🧙', label: 'Wizard' },
+  { emoji: '🛡️', label: 'Guardian' },
+  { emoji: '🏹', label: 'Ranger' },
+  { emoji: '🗡️', label: 'Rogue' },
+  { emoji: '🔮', label: 'Mystic' },
+  { emoji: '⚖️', label: 'Merchant' },
+]
 
 export default function Onboarding() {
   const [name, setName] = useState('')
-  const [avatar, setAvatar] = useState(avatars[0])
+  const [avatar, setAvatar] = useState(avatars[0].emoji)
   const [goal, setGoal] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [checkingAuth, setCheckingAuth] = useState(true)
+  const [loadingGoogle, setLoadingGoogle] = useState(false)
   const navigate = useNavigate()
 
-  // Goal validation states
+  useEffect(() => {
+    const unsubscribe = watchAuthState(async (user) => {
+      if (user) {
+        const profile = await getUserProfile(user.uid)
+        if (profile) {
+          navigate('/dashboard')
+          return
+        }
+      }
+      setCheckingAuth(false)
+    })
+    return unsubscribe
+  }, [navigate])
   const [targetAmount, setTargetAmount] = useState('')
   const [durationValue, setDurationValue] = useState('')
   const [durationUnit, setDurationUnit] = useState('months')
@@ -162,12 +183,41 @@ export default function Onboarding() {
     }
   }
 
+  async function handleGoogleSignIn() {
+    setLoadingGoogle(true)
+    setError('')
+    try {
+      await signInOrLinkWithGoogle()
+    } catch (err) {
+      if (err.code === 'auth/credential-already-in-use') {
+        const confirmSwitch = window.confirm('This Google account is already linked to another quest. Do you want to switch to it? (You will lose your current local progress).')
+        if (confirmSwitch) {
+          try {
+            await signInWithExistingGoogleCredential(err.credential)
+          } catch (switchErr) {
+            console.error('Failed to switch accounts:', switchErr)
+            setError('Could not switch accounts. Please try again.')
+          }
+        }
+      } else {
+        console.error('Google sign-in error:', err)
+        setError('Failed to connect to Google. Please try again.')
+      }
+    } finally {
+      setLoadingGoogle(false)
+    }
+  }
+
   // --- Savings presets (for non-investment goals) ---
   const savingsPresets = [
     { id: 'savings-1', label: '₹10,000 in 3 months' },
     { id: 'savings-2', label: '₹25,000 in 6 months' },
     { id: 'savings-3', label: '₹50,000 in 12 months' },
   ]
+
+  if (checkingAuth) {
+    return <p className="text-parchment/60 text-center mt-20">Loading your quest…</p>
+  }
 
   return (
     <div className="max-w-md mx-auto">
@@ -189,19 +239,36 @@ export default function Onboarding() {
         </div>
 
         <div>
-          <label className="block text-sm mb-2">Pick your avatar</label>
-          <div className="flex gap-3">
-            {avatars.map((a) => (
-              <button
-                type="button"
-                key={a}
-                onClick={() => setAvatar(a)}
-                className={`text-3xl w-14 h-14 rounded-full flex items-center justify-center border-2 transition-all duration-150 hover:scale-105 active:scale-95 ${avatar === a ? 'border-gold' : 'border-white/10'
-                  }`}
-              >
-                {a}
-              </button>
-            ))}
+          <label className="block text-sm mb-3">Pick your guide</label>
+          <div className="flex flex-wrap gap-4 justify-start">
+            {avatars.map((a) => {
+              const isSelected = avatar === a.emoji
+              return (
+                <button
+                  type="button"
+                  key={a.emoji}
+                  onClick={() => setAvatar(a.emoji)}
+                  className="flex flex-col items-center gap-1.5 focus:outline-none group"
+                >
+                  <div
+                    className={`w-14 h-14 rounded-full flex items-center justify-center text-3xl transition-all duration-200 ${
+                      isSelected
+                        ? 'border-2 border-gold bg-nightcard shadow-[0_0_15px_rgba(242,168,59,0.3)] scale-105'
+                        : 'border-2 border-white/10 bg-nightcard/50 opacity-60 hover:opacity-80 hover:border-white/30'
+                    }`}
+                  >
+                    {a.emoji}
+                  </div>
+                  <span
+                    className={`text-xs font-display transition-colors duration-200 ${
+                      isSelected ? 'text-gold' : 'text-parchment/40'
+                    }`}
+                  >
+                    {a.label}
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -419,13 +486,24 @@ export default function Onboarding() {
 
         {error && <p className="text-alert text-sm">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={!isFormValid || submitting}
-          className="w-full rounded-lg bg-gold text-night font-display font-bold py-3 hover:brightness-110 transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
-        >
-          {submitting ? 'Setting up your quest…' : 'Start the quest'}
-        </button>
+        <div className="flex flex-col gap-3">
+          <button
+            type="submit"
+            disabled={!isFormValid || submitting || loadingGoogle}
+            className="w-full rounded-lg bg-gold text-night font-display font-bold py-3 hover:brightness-110 transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+          >
+            {submitting ? 'Setting up your quest…' : 'Start the quest'}
+          </button>
+          
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={submitting || loadingGoogle}
+            className="w-full rounded-lg bg-white/10 text-parchment font-display font-bold py-3 hover:bg-white/20 transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+          >
+            {loadingGoogle ? 'Connecting…' : 'Sign in with Google'}
+          </button>
+        </div>
       </form>
     </div>
   )
