@@ -17,6 +17,7 @@ import {
   getSpendingByCategory,
 } from '../lib/transactionService.js'
 import { getAvatarMood } from '../lib/avatarMood.js'
+import { getZoneForLevel } from '../data/zones.js'
 import XPBar from '../components/XPBar.jsx'
 
 function getCategoryIcon(category) {
@@ -248,7 +249,7 @@ export default function Dashboard() {
         </div>
         <div className="quest-scroll p-5">
           <p className="text-sm text-parchment/60">Current zone</p>
-          <p className="font-display text-2xl text-gold">Budgeting Village</p>
+          <p className="font-display text-2xl text-gold">{getZoneForLevel(profile.level).name}</p>
         </div>
       </div>
 
